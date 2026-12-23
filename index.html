@@ -22,8 +22,12 @@ button{border-radius:999px}
 .btn{border-radius:999px}
 .btn.primary{background:var(--primary);border-color:var(--primary)}
 .quick button{background:#f4f7fb;border-radius:999px}
-.option:has(input:checked){background:#edf3ff;border-color:#7896ca;color:#0b1c3e}
-.option input{accent-color:var(--primary)}
+fieldset.choice:has(input[name="type"][value="income"]:checked) .option:has(input:checked){background:#e8f7ed;border-color:#78bd8c;color:#176b3a}
+fieldset.choice:has(input[name="type"][value="expense"]:checked) .option:has(input:checked){background:#fff0f0;border-color:#e5a0a0;color:#a33b3b}
+fieldset.choice:has(input[name="channel"]:checked) .option:has(input:checked){background:#fff8df;border-color:#dfc878;color:#66531c}
+fieldset.choice:has(input[name="type"][value="income"]:checked) input:checked{accent-color:#248044}
+fieldset.choice:has(input[name="type"][value="expense"]:checked) input:checked{accent-color:#bd4a4a}
+fieldset.choice:has(input[name="channel"]:checked) input:checked{accent-color:#a78624}
 .toast{background:var(--dark)}
 @media(max-width:850px){.side{flex-basis:210px}}
 @media(max-width:650px){.brand{padding:0 5px 10px}.brand-logo{height:64px;width:64px}.brand small{display:block;font-size:10px}.brand-name{font-size:13px}.nav button{border-radius:999px}}
