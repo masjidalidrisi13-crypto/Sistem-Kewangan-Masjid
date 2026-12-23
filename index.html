@@ -31,6 +31,16 @@ button{border-radius:999px}
 #today::before{background:linear-gradient(#ffd64a,#ffd64a) 0 4px/100% 2px no-repeat,radial-gradient(circle,#ffd64a 1px,transparent 1.5px) 2px 0/7px 4px repeat-x;border:1.5px solid #ffd64a;border-radius:3px;content:"";height:16px;width:16px}
 .top #sync{display:none!important}
 @media(max-width:650px){#today{font-size:12px;gap:6px;padding:7px 10px}}
+.shell{height:100vh;min-height:0;overflow:hidden}
+.side{height:100vh;overflow-y:auto}
+.column{height:100vh;overflow-x:hidden;overflow-y:auto}
+.top{background:var(--dark);border-bottom-color:#ffffff24;color:#fff}
+.top span{color:#d4def2}
+.top .btn{background:transparent;border-color:#ffffff55;color:#fff}
+.top .btn:hover{background:#ffffff18}
+#today{background:#173969}
+@media(max-width:650px){.shell{height:auto;min-height:100vh;overflow:visible}.side{height:auto;min-height:auto;overflow:visible}.column{height:auto;overflow:visible}}
+@media print{.shell{height:auto;min-height:0;overflow:visible}.side,.column{height:auto;overflow:visible}}
 .print-report{display:none}
 .opening-row{background:#edf3ff;font-weight:650}
 .opening-balance-input{background:#fff;border:1px solid #cbd6e8;border-radius:6px;max-width:145px;padding:5px;text-align:right;width:100%}
