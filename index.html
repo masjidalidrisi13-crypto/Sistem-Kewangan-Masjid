@@ -211,4 +211,122 @@ async function disconnect(){try{if(unsubscribe)unsubscribe();unsubscribe=null;aw
 document.querySelector(".brand-name").innerHTML="Masjid Al - Idrisi<br>Mukum Banggol Setol";document.querySelector(".auth-brand .eyebrow").innerHTML="MASJID AL - IDRISI<br>MUKUM BANGGOL SETOL";ensureVoucherDialog();const voucherNav=document.createElement("button");voucherNav.type="button";voucherNav.dataset.page="voucher";voucherNav.innerHTML="▧ &nbsp;Baucer";const nav=document.querySelector(".nav");nav.insertBefore(voucherNav,nav.querySelector('[data-page="home"]').nextSibling);document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{page=b.dataset.page;render()});
 document.getElementById("main").onclick=e=>{const b=e.target.closest("[data-action]");if(!b)return;switch(b.dataset.action){case"add":open();break;case"edit":open(state.records.find(r=>r.id===b.dataset.id));break;case"delete":{const r=state.records.find(x=>x.id===b.dataset.id);if(r&&confirm(`Padam rekod ${r.description}?`)){state.records=state.records.filter(x=>x.id!==r.id);save();render();if(cloud)cloud.doc(r.id).delete().catch(console.error)}break}case"print":print();break;case"voucher-add":openVoucherForm();break;case"voucher-edit":openVoucherForm(b.dataset.id);break;case"voucher-print":printVoucher(b.dataset.id);break;case"voucher-delete":{const v=state.vouchers.find(x=>x.id===b.dataset.id);if(v&&confirm(`Padam baucer ${v.voucherNumber} untuk ${v.payee}?`)){state.vouchers=state.vouchers.filter(x=>x.id!==v.id);save();render();if(cloud)cloud.doc(v.id).delete().catch(err=>{console.error(err);notify("Baucer dipadam setempat tetapi gagal dipadam daripada Firebase.",true)})}break}case"voucher-add-item":document.getElementById("voucher-items").insertAdjacentHTML("beforeend",voucherItemRow());break;case"voucher-remove-item":{const rows=document.querySelectorAll("[data-voucher-item]");if(rows.length>1)b.closest("[data-voucher-item]").remove();else notify("Sekurang-kurangnya satu butiran diperlukan.",true);break}case"voucher-close":document.getElementById("voucher-backdrop").classList.remove("open");break;case"close":document.getElementById("backdrop").classList.remove("open");break;case"go-cashbook":page="cashbook";render();break;case"go-analysis":page="analysis";render();break;case"go-settings":page="settings";render();break;case"month":month=+b.dataset.month;year=reportYear;page="cashbook";render();break;case"csv":exportCsv();break;case"json":exportJson();break;case"import":document.getElementById("file").click();break}};
 document.getElementById("record-form").onsubmit=saveRecord;document.getElementById("file").onchange=importJson;document.getElementById("backdrop").onclick=e=>{if(e.target.id==="backdrop"||e.target.closest('[data-action="close"]'))e.currentTarget.classList.remove("open")};document.addEventListener("keydown",e=>{if(e.key==="Escape"){document.getElementById("backdrop").classList.remove("open");document.getElementById("voucher-backdrop").classList.remove("open")}});document.getElementById("login-form").onsubmit=connect;document.getElementById("toggle-password").onclick=()=>setPasswordVisibility(document.getElementById("login-password").type==="password");document.getElementById("forgot-password").onclick=resetPassword;document.getElementById("logout").onclick=disconnect;startAuth();
+const notaStyles=document.createElement("style");
+notaStyles.textContent=`
+.nota-entry-table{margin-top:16px;min-width:800px}
+.nota-entry-table th{background:#f6f8fb}
+.nota-entry-table td{padding:7px}
+.nota-entry-table input{background:#fff;border:1px solid #cbd6e8;border-radius:7px;min-height:34px;padding:6px 9px;width:100%}
+.nota-entry-table input[type=number]{text-align:right}
+.nota-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.nota-total{font-weight:700;text-align:right}
+.nota-saved{margin-top:18px}
+.nota-print{display:none}
+@media print{
+@page nota-page{size:A4 portrait;margin:8mm}
+body.printing-nota{background:#fff}
+body.printing-nota .shell{display:none!important}
+body.printing-nota .nota-print.active{color:#111;display:block!important;font-family:Arial,sans-serif;font-size:8pt;page:nota-page}
+.nota-print *{box-sizing:border-box}
+.nota-print header{text-align:center}
+.nota-print h1{font-size:13pt;letter-spacing:.03em;margin:0;text-transform:uppercase}
+.nota-print .nota-subtitle{font-size:9pt;margin:1mm 0 3mm}
+.nota-print .nota-meta{display:grid;font-size:8pt;grid-template-columns:1fr 1fr;line-height:1.6;margin-bottom:2mm}
+.nota-print .nota-meta .nota-year{text-align:right}
+.nota-print table{border-collapse:collapse;min-width:0;table-layout:fixed;width:100%}
+.nota-print th,.nota-print td{border:1px solid #111;color:#111;font-size:7pt;line-height:1.15;padding:1mm 1.5mm;text-transform:none;vertical-align:middle}
+.nota-print th{text-align:center}
+.nota-print th:first-child{width:7%}
+.nota-print th:nth-child(2){width:18%}
+.nota-print th:nth-child(3){width:36%}
+.nota-print th:nth-child(4){width:18%}
+.nota-print th:nth-child(5){width:21%}
+.nota-print tbody td{height:5.5mm}
+.nota-print td.nota-amount{text-align:right}
+.nota-print .nota-total-row td{font-weight:700;height:auto}
+.nota-print .nota-signoff{font-size:8pt;margin-top:7mm}
+.nota-print .nota-signature{margin-top:2mm;min-height:14mm}
+.nota-print .nota-signature-line{border-bottom:1px dotted #222;height:10mm;width:58mm}
+.nota-print .nota-approval{border-collapse:collapse;margin:2mm 0 8mm;width:100%}
+.nota-print .nota-approval td{font-weight:700;text-align:center}
+}`;
+document.head.append(notaStyles);
+titles.notaminta="Nota Minta";
+const notaNav=document.createElement("button");
+notaNav.type="button";
+notaNav.dataset.page="notaminta";
+notaNav.innerHTML="▤ &nbsp;Nota Minta";
+const notaNavHome=document.querySelector('.nav button[data-page="home"]');
+notaNavHome.parentNode.insertBefore(notaNav,notaNavHome.nextSibling);
+notaNav.onclick=()=>{page="notaminta";render()};
+const baseRender=render;
+render=function(){
+if(page!=="notaminta"){baseRender();return}
+document.querySelectorAll(".nav button").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
+document.getElementById("pagetitle").textContent=titles.notaminta;
+document.getElementById("today").textContent=new Intl.DateTimeFormat("ms-MY",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
+document.getElementById("main").innerHTML=notaMintaPage();
+bindNotaMinta();
+const sync=document.getElementById("sync");
+if(sync)sync.textContent=cloudOn?"Firebase disambungkan":"Firebase tidak disambungkan"
+};
+function notaForms(){return Array.isArray(state.settings.notaMintaForms)?state.settings.notaMintaForms:[]}
+function notaEntryRow(entry={}){
+return`<tr data-nota-row><td><input aria-label="Tarikh" type="date" value="${esc(entry.date||new Date().toISOString().slice(0,10))}" required></td><td><input aria-label="Perbelanjaan" maxlength="180" placeholder="Sila nyatakan perkara..." value="${esc(entry.expense||"")}" required></td><td><input aria-label="Jumlah (RM)" type="number" min="0.01" step="0.01" placeholder="0.00" value="${entry.amount==null?"":esc(String(entry.amount))}" required></td><td><input aria-label="Catatan Borang" maxlength="180" placeholder="Tulis catatan di sini" value="${esc(entry.note||"")}"></td><td><button class="btn danger" type="button" data-action="nota-remove-row" aria-label="Buang baris">Buang</button></td></tr>`
+}
+function notaMintaPage(){
+const forms=[...notaForms()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+return`<div class="nota-screen">${heading("Nota Minta","Isi butiran perbelanjaan dan cetak borang Nota Minta.")}<section class="card"><form id="nota-form"><div class="tablewrap"><table class="nota-entry-table"><thead><tr><th>TARIKH</th><th>PERBELANJAAN</th><th>JUMLAH (RM)</th><th>CATATAN BORANG</th><th></th></tr></thead><tbody id="nota-rows">${notaEntryRow()}</tbody></table></div><div class="nota-actions"><button class="btn" type="button" data-action="nota-add-row">＋ Tambah Baris</button><button class="btn primary" type="submit">Simpan Borang</button><button class="btn" type="button" data-action="nota-print-draft">Cetak Borang</button></div></form></section><section class="card nota-saved"><div class="card-title"><div><h2>Borang Disimpan</h2><p>Rekod Nota Minta yang pernah disimpan.</p></div></div><div class="tablewrap"><table><thead><tr><th>Tarikh</th><th>Bilangan Butiran</th><th class="amount">Jumlah (RM)</th><th></th></tr></thead><tbody>${forms.length?forms.map(form=>`<tr><td>${voucherDate(form.entries[0]?.date||form.createdAt.slice(0,10))}</td><td>${form.entries.length}</td><td class="amount">${rm(form.entries.reduce((sum,entry)=>sum+Number(entry.amount||0),0))}</td><td><div class="btnrow"><button class="btn" data-action="nota-print" data-id="${esc(form.id)}">Cetak Borang</button><button class="btn danger" data-action="nota-delete" data-id="${esc(form.id)}">Padam</button></div></td></tr>`).join(""):`<tr><td colspan="4" class="empty">Belum ada borang Nota Minta disimpan.</td></tr>`}</tbody></table></div></section></div>`
+}
+function notaEntriesFromForm(){
+return[...document.querySelectorAll("#nota-rows [data-nota-row]")].map(row=>({date:row.querySelector('[aria-label="Tarikh"]').value,expense:row.querySelector('[aria-label="Perbelanjaan"]').value.trim(),amount:Math.round(Number(row.querySelector('[aria-label="Jumlah (RM)"]').value)*100)/100,note:row.querySelector('[aria-label="Catatan Borang"]').value.trim()}))
+}
+function validateNotaEntries(entries){
+if(!entries.length||entries.some(entry=>!entry.date||!entry.expense||!Number.isFinite(entry.amount)||entry.amount<=0)){notify("Lengkapkan tarikh, perbelanjaan dan jumlah yang sah bagi setiap baris.",true);return false}
+return true
+}
+function saveNotaMinta(e){
+e.preventDefault();
+const entries=notaEntriesFromForm();
+if(!validateNotaEntries(entries))return;
+const form={id:crypto.randomUUID?.()||`${Date.now()}-${Math.random()}`,entries,createdAt:new Date().toISOString()};
+state.settings.notaMintaForms=[...notaForms(),form];
+if(!save())return;
+render();
+notify("Borang Nota Minta berjaya disimpan.");
+if(cloudSettings)cloudSettings.set(state.settings).catch(err=>{console.error(err);notify("Borang disimpan pada peranti tetapi gagal disegerakkan ke Firebase.",true)})
+}
+function notaPrintTemplate(entries){
+const safeEntries=entries.map(entry=>({...entry,amount:Number(entry.amount)}));
+const yearText=safeEntries[0]?.date?.slice(0,4)||String(new Date().getFullYear());
+const rows=Array.from({length:Math.max(24,safeEntries.length)},(_,index)=>{
+const entry=safeEntries[index];
+return entry?`<tr><td>${index+1}</td><td>${voucherDate(entry.date)}</td><td>${esc(entry.expense)}</td><td class="nota-amount">${entry.amount.toLocaleString("ms-MY",{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td>${esc(entry.note||"")}</td></tr>`:`<tr><td>${index+1}</td><td></td><td></td><td></td><td></td></tr>`
+}).join("");
+const total=safeEntries.reduce((sum,entry)=>sum+entry.amount,0);
+return`<article id="nota-print" class="nota-print active"><header><h1>${esc(state.settings.organization).toUpperCase()}</h1><p class="nota-subtitle">Nota Minta</p></header><div class="nota-meta"><div>Helaian&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: Data Tuntutan<br>Kod Rujukan Fail&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: -</div><div class="nota-year">Tahun&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ${esc(yearText)}</div></div><table><thead><tr><th>Bil</th><th>Tarikh</th><th>Perbelanjaan</th><th>Jumlah (RM)</th><th>Catatan</th></tr></thead><tbody>${rows}<tr class="nota-total-row"><td colspan="3" style="text-align:right">Jumlah Keseluruhan</td><td class="nota-amount">${total.toLocaleString("ms-MY",{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td></td></tr></tbody></table><div class="nota-signoff">Yang Benar,<div class="nota-signature"><div class="nota-signature-line"></div><b>(${esc(state.settings.treasurer)})</b><br>Bendahari<br>${esc(state.settings.organization)}</div><p>Tarikh : __________________</p><p>Permohonan di atas</p><table class="nota-approval"><tbody><tr><td>DILULUSKAN</td><td>TIDAK DILULUSKAN</td></tr></tbody></table><div class="nota-signature"><div class="nota-signature-line"></div><b>(${esc(state.settings.chairman)})</b><br>Pengerusi<br>${esc(state.settings.organization)}</div><p>Tarikh : __________________</p></div></article>`
+}
+function printNotaMinta(entries){
+document.querySelectorAll(".nota-print").forEach(element=>element.remove());
+document.body.insertAdjacentHTML("beforeend",notaPrintTemplate(entries));
+document.body.classList.add("printing-nota");
+window.addEventListener("afterprint",()=>{document.body.classList.remove("printing-nota");document.getElementById("nota-print")?.remove()},{once:true});
+window.print()
+}
+function bindNotaMinta(){
+const form=document.getElementById("nota-form");
+form.onsubmit=saveNotaMinta;
+}
+const notaMain=document.getElementById("main"),baseNotaMainClick=notaMain.onclick;
+notaMain.onclick=e=>{
+const button=e.target.closest("[data-action]");
+if(page==="notaminta"&&button&&button.dataset.action.startsWith("nota-")){
+if(button.dataset.action==="nota-add-row"){document.getElementById("nota-rows").insertAdjacentHTML("beforeend",notaEntryRow());return}
+if(button.dataset.action==="nota-remove-row"){const rows=document.querySelectorAll("#nota-rows [data-nota-row]");if(rows.length>1)button.closest("[data-nota-row]").remove();else notify("Sekurang-kurangnya satu baris diperlukan.",true);return}
+if(button.dataset.action==="nota-print-draft"){const entries=notaEntriesFromForm();if(validateNotaEntries(entries))printNotaMinta(entries);return}
+if(button.dataset.action==="nota-print"){const saved=notaForms().find(item=>item.id===button.dataset.id);if(saved)printNotaMinta(saved.entries);return}
+if(button.dataset.action==="nota-delete"){const saved=notaForms().find(item=>item.id===button.dataset.id);if(saved&&confirm("Padam borang Nota Minta ini?")){state.settings.notaMintaForms=notaForms().filter(item=>item.id!==saved.id);if(save()){render();notify("Borang Nota Minta dipadam.");if(cloudSettings)cloudSettings.set(state.settings).catch(err=>{console.error(err);notify("Borang dipadam setempat tetapi gagal disegerakkan ke Firebase.",true)})}}return}
+}
+if(baseNotaMainClick)baseNotaMainClick.call(notaMain,e)
+};
 </script></body></html>
