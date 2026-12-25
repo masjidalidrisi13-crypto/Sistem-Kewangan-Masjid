@@ -226,29 +226,30 @@ notaStyles.textContent=`
 @page nota-page{size:A4 portrait;margin:8mm}
 body.printing-nota{background:#fff}
 body.printing-nota .shell{display:none!important}
-body.printing-nota .nota-print.active{color:#111;display:block!important;font-family:Arial,sans-serif;font-size:8pt;page:nota-page}
+body.printing-nota .nota-print.active{color:#111;display:block!important;font-family:Arial,sans-serif;font-size:12pt;page:nota-page}
 .nota-print *{box-sizing:border-box}
 .nota-print header{text-align:center}
 .nota-print h1{font-size:13pt;letter-spacing:.03em;margin:0;text-transform:uppercase}
-.nota-print .nota-subtitle{font-size:9pt;margin:1mm 0 3mm}
-.nota-print .nota-meta{display:grid;font-size:8pt;grid-template-columns:1fr 1fr;line-height:1.6;margin-bottom:2mm}
+.nota-print .nota-subtitle{font-size:12pt;margin:1mm 0 3mm}
+.nota-print .nota-meta{display:grid;font-size:12pt;grid-template-columns:1fr 1fr;line-height:1.6;margin-bottom:2mm}
 .nota-print .nota-meta .nota-year{text-align:right}
 .nota-print table{border-collapse:collapse;min-width:0;table-layout:fixed;width:100%}
-.nota-print th,.nota-print td{border:1px solid #111;color:#111;font-size:7pt;line-height:1.15;padding:1mm 1.5mm;text-transform:none;vertical-align:middle}
+.nota-print th,.nota-print td{border:1px solid #111;color:#111;font-size:12pt;line-height:1.15;padding:1mm 1.5mm;text-transform:none;vertical-align:middle}
 .nota-print th{text-align:center}
 .nota-print th:first-child{width:7%}
 .nota-print th:nth-child(2){width:18%}
 .nota-print th:nth-child(3){width:36%}
 .nota-print th:nth-child(4){width:18%}
 .nota-print th:nth-child(5){width:21%}
-.nota-print tbody td{height:5.5mm}
+.nota-print tbody td{height:7mm}
+.nota-print tbody td:nth-child(-n+2){text-align:center}
 .nota-print td.nota-amount{text-align:right}
 .nota-print .nota-total-row td{font-weight:700;height:auto}
-.nota-print .nota-signoff{font-size:8pt;margin-top:7mm}
+.nota-print .nota-signoff{font-size:12pt;margin-top:7mm}
 .nota-print .nota-signature{margin-top:2mm;min-height:14mm}
-.nota-print .nota-signature-line{border-bottom:1px dotted #222;height:10mm;width:58mm}
+.nota-print .nota-signature-date{margin:4mm 0 0}
 .nota-print .nota-approval{border-collapse:collapse;margin:2mm 0 8mm;width:100%}
-.nota-print .nota-approval td{font-weight:700;text-align:center}
+.nota-print .nota-approval td{font-weight:700;height:6mm;padding:.5mm 1mm;text-align:center}
 }`;
 document.head.append(notaStyles);
 titles.notaminta="Nota Minta";
@@ -299,12 +300,12 @@ if(cloudSettings)cloudSettings.set(state.settings).catch(err=>{console.error(err
 function notaPrintTemplate(entries){
 const safeEntries=entries.map(entry=>({...entry,amount:Number(entry.amount)}));
 const yearText=safeEntries[0]?.date?.slice(0,4)||String(new Date().getFullYear());
-const rows=Array.from({length:Math.max(24,safeEntries.length)},(_,index)=>{
+const rows=Array.from({length:Math.max(15,safeEntries.length)},(_,index)=>{
 const entry=safeEntries[index];
 return entry?`<tr><td>${index+1}</td><td>${voucherDate(entry.date)}</td><td>${esc(entry.expense)}</td><td class="nota-amount">${entry.amount.toLocaleString("ms-MY",{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td>${esc(entry.note||"")}</td></tr>`:`<tr><td>${index+1}</td><td></td><td></td><td></td><td></td></tr>`
 }).join("");
 const total=safeEntries.reduce((sum,entry)=>sum+entry.amount,0);
-return`<article id="nota-print" class="nota-print active"><header><h1>${esc(state.settings.organization).toUpperCase()}</h1><p class="nota-subtitle">Nota Minta</p></header><div class="nota-meta"><div>Helaian&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: Data Tuntutan<br>Kod Rujukan Fail&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: -</div><div class="nota-year">Tahun&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ${esc(yearText)}</div></div><table><thead><tr><th>Bil</th><th>Tarikh</th><th>Perbelanjaan</th><th>Jumlah (RM)</th><th>Catatan</th></tr></thead><tbody>${rows}<tr class="nota-total-row"><td colspan="3" style="text-align:right">Jumlah Keseluruhan</td><td class="nota-amount">${total.toLocaleString("ms-MY",{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td></td></tr></tbody></table><div class="nota-signoff">Yang Benar,<div class="nota-signature"><div class="nota-signature-line"></div><b>(${esc(state.settings.treasurer)})</b><br>Bendahari<br>${esc(state.settings.organization)}</div><p>Tarikh : __________________</p><p>Permohonan di atas</p><table class="nota-approval"><tbody><tr><td>DILULUSKAN</td><td>TIDAK DILULUSKAN</td></tr></tbody></table><div class="nota-signature"><div class="nota-signature-line"></div><b>(${esc(state.settings.chairman)})</b><br>Pengerusi<br>${esc(state.settings.organization)}</div><p>Tarikh : __________________</p></div></article>`
+return`<article id="nota-print" class="nota-print active"><header><h1>${esc(state.settings.organization).toUpperCase()}</h1><p class="nota-subtitle">Nota Minta</p></header><div class="nota-meta"><div>Helaian&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: Data Tuntutan<br>Kod Rujukan Fail&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: -</div><div class="nota-year">Tahun&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ${esc(yearText)}</div></div><table><thead><tr><th>Bil</th><th>Tarikh</th><th>Perbelanjaan</th><th>Jumlah (RM)</th><th>Catatan</th></tr></thead><tbody>${rows}<tr class="nota-total-row"><td colspan="3" style="text-align:right">Jumlah Keseluruhan</td><td class="nota-amount">${total.toLocaleString("ms-MY",{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td></td></tr></tbody></table><div class="nota-signoff">Yang Benar,<div class="nota-signature"><b>(${esc(state.settings.treasurer)})</b><br>Bendahari<br>${esc(state.settings.organization)}</div><p class="nota-signature-date">Tarikh : __________________</p><p>Permohonan di atas</p><table class="nota-approval"><tbody><tr><td>DILULUSKAN</td><td>TIDAK DILULUSKAN</td></tr></tbody></table><div class="nota-signature"><b>(${esc(state.settings.chairman)})</b><br>Pengerusi<br>${esc(state.settings.organization)}</div><p class="nota-signature-date">Tarikh : __________________</p></div></article>`
 }
 function printNotaMinta(entries){
 document.querySelectorAll(".nota-print").forEach(element=>element.remove());
