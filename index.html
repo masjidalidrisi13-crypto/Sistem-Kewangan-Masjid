@@ -271,6 +271,11 @@ notaStyles.textContent=`
 .nota-entry-table td{padding:7px}
 .nota-entry-table input{background:#fff;border:1px solid #cbd6e8;border-radius:7px;min-height:34px;padding:6px 9px;width:100%}
 .nota-entry-table input[type=number]{text-align:right}
+.nota-date-wrap{align-items:stretch;display:flex;min-width:150px}
+.nota-date-wrap>input[aria-label^="Tarikh"]{border-radius:7px 0 0 7px;min-width:0}
+.nota-date-picker-button{align-items:center;border-color:#cbd6e8!important;border-left:0;border-radius:0 7px 7px 0!important;display:flex;justify-content:center;min-height:34px;padding:6px!important;width:38px}
+.nota-date-picker-button svg{height:16px;width:16px}
+.nota-date-picker-native{height:1px!important;left:1px;min-height:1px!important;opacity:0;padding:0!important;pointer-events:none;position:fixed;top:1px;width:1px!important;z-index:-1}
 .nota-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .nota-total{font-weight:700;text-align:right}
 .nota-saved{margin-top:18px}
@@ -326,8 +331,11 @@ const sync=document.getElementById("sync");
 if(sync)sync.textContent=cloudOn?"Firebase disambungkan":"Firebase tidak disambungkan"
 };
 function notaForms(){return Array.isArray(state.settings.notaMintaForms)?state.settings.notaMintaForms:[]}
+let notaDatePickerCounter=0;
 function notaEntryRow(entry={}){
-return`<tr data-nota-row><td><input aria-label="Tarikh (dd/mm/yyyy)" inputmode="numeric" placeholder="dd/mm/yyyy" value="${esc(formatDate(entry.date||todayIso()))}"></td><td><input aria-label="Perbelanjaan" maxlength="180" placeholder="Sila nyatakan perkara..." value="${esc(entry.expense||"")}" required></td><td><input aria-label="Jumlah (RM)" type="number" min="0.01" step="0.01" placeholder="0.00" value="${entry.amount==null?"":esc(String(entry.amount))}" required></td><td><input aria-label="Catatan Borang" maxlength="180" placeholder="Tulis catatan di sini" value="${esc(entry.note||"")}"></td><td><button class="btn danger" type="button" data-action="nota-remove-row" aria-label="Buang baris">Buang</button></td></tr>`
+notaDatePickerCounter+=1;
+const pickerId=`nota-date-picker-${notaDatePickerCounter}`,buttonId=`nota-date-button-${notaDatePickerCounter}`,date=entry.date||todayIso();
+return`<tr data-nota-row><td><div class="nota-date-wrap"><input aria-label="Tarikh (dd/mm/yyyy)" inputmode="numeric" placeholder="dd/mm/yyyy" value="${esc(formatDate(date))}" required><button id="${buttonId}" class="btn nota-date-picker-button" type="button" aria-label="Pilih tarikh" title="Pilih tarikh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></button><input id="${pickerId}" class="nota-date-picker-native" type="date" value="${esc(date)}" tabindex="-1" aria-hidden="true"></div></td><td><input aria-label="Perbelanjaan" maxlength="180" placeholder="Sila nyatakan perkara..." value="${esc(entry.expense||"")}" required></td><td><input aria-label="Jumlah (RM)" type="number" min="0.01" step="0.01" placeholder="0.00" value="${entry.amount==null?"":esc(String(entry.amount))}" required></td><td><input aria-label="Catatan Borang" maxlength="180" placeholder="Tulis catatan di sini" value="${esc(entry.note||"")}"></td><td><button class="btn danger" type="button" data-action="nota-remove-row" aria-label="Buang baris">Buang</button></td></tr>`
 }
 function notaMintaPage(){
 const forms=[...notaForms()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
@@ -371,12 +379,19 @@ window.print()
 function bindNotaMinta(){
 const form=document.getElementById("nota-form");
 form.onsubmit=saveNotaMinta;
+[...document.querySelectorAll("#nota-rows [data-nota-row]")].forEach(bindNotaDateRow);
+}
+function bindNotaDateRow(row){
+const textInput=row.querySelector('[aria-label^="Tarikh"]'),picker=row.querySelector(".nota-date-picker-native"),button=row.querySelector(".nota-date-picker-button");
+if(!textInput||!picker||!button)return;
+picker.onchange=()=>{if(picker.value)textInput.value=formatDate(picker.value)};
+button.onclick=()=>{picker.value=parseDateInput(textInput.value)||todayIso();if(typeof picker.showPicker==="function")picker.showPicker();else{picker.focus();picker.click()}};
 }
 const notaMain=document.getElementById("main"),baseNotaMainClick=notaMain.onclick;
 notaMain.onclick=async e=>{
 const button=e.target.closest("[data-action]");
 if(page==="notaminta"&&button&&button.dataset.action.startsWith("nota-")){
-if(button.dataset.action==="nota-add-row"){document.getElementById("nota-rows").insertAdjacentHTML("beforeend",notaEntryRow());return}
+if(button.dataset.action==="nota-add-row"){document.getElementById("nota-rows").insertAdjacentHTML("beforeend",notaEntryRow());bindNotaDateRow(document.querySelector("#nota-rows [data-nota-row]:last-child"));return}
 if(button.dataset.action==="nota-remove-row"){const rows=document.querySelectorAll("#nota-rows [data-nota-row]");if(rows.length>1)button.closest("[data-nota-row]").remove();else notify("Sekurang-kurangnya satu baris diperlukan.",true);return}
 if(button.dataset.action==="nota-print-draft"){const entries=notaEntriesFromForm();if(validateNotaEntries(entries))printNotaMinta(entries);return}
 if(button.dataset.action==="nota-print"){const saved=notaForms().find(item=>item.id===button.dataset.id);if(saved)printNotaMinta(saved.entries);return}
